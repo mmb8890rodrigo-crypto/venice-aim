@@ -1,0 +1,34 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+            android:orientation="vertical"
+                android:background="#0d0d10"
+                    android:padding="8dp">
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:text="VENICE AIM" android:textColor="#5a5a66"
+                                        android:textSize="10sp" android:textStyle="bold"/>
+
+                                            <Button android:id="@+id/tog" android:layout_width="150dp"
+                                                    android:layout_height="wrap_content" android:text="AIM: OFF"
+                                                            android:textSize="12sp"/>
+
+                                                                <TextView android:id="@+id/lFov" android:layout_width="wrap_content"
+                                                                        android:layout_height="wrap_content" android:text="FOV 40" android:textColor="#9a9aa6" android:textSize="10sp"/>
+                                                                            <SeekBar android:id="@+id/sFov" android:layout_width="150dp" android:layout_height="wrap_content" android:max="55"/>
+
+                                                                                <TextView android:id="@+id/lSens" android:layout_width="wrap_content"
+                                                                                        android:layout_height="wrap_content" android:text="SENS 0.85" android:textColor="#9a9aa6" android:textSize="10sp"/>
+                                                                                            <SeekBar android:id="@+id/sSens" android:layout_width="150dp" android:layout_height="wrap_content" android:max="130"/>
+
+                                                                                                <TextView android:id="@+id/lOff" android:layout_width="wrap_content"
+                                                                                                        android:layout_height="wrap_content" android:text="CABEZA 14" android:textColor="#9a9aa6" android:textSize="10sp"/>
+                                                                                                            <SeekBar android:id="@+id/sOff" android:layout_width="150dp" android:layout_height="wrap_content" android:max="55"/>
+
+                                                                                                                <CheckBox android:id="@+id/cFire" android:layout_width="wrap_content"
+                                                                                                                        android:layout_height="wrap_content" android:text="disparo"
+                                                                                                                                android:textColor="#9a9aa6" android:textSize="11sp"/>
+
+                                                                                                                                    <Button android:id="@+id/close" android:layout_width="150dp"
+                                                                                                                                            android:layout_height="wrap_content" android:text="cerrar" android:textSize="11sp"/>
+                                                                                                                                            </LinearLayout>

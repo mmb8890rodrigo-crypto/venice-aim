@@ -1,0 +1,29 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+        android:layout_height="match_parent"
+            android:orientation="vertical"
+                android:background="#0d0d10"
+                    android:padding="20dp">
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:text="VENICE AIM" android:textColor="#e8e8ee"
+                                        android:textSize="20sp" android:textStyle="bold"
+                                                android:layout_marginBottom="18dp"/>
+
+                                                    <Button android:id="@+id/bOverlay" android:layout_width="match_parent"
+                                                            android:layout_height="wrap_content" android:text="1. Permiso de superposicion"/>
+
+                                                                <Button android:id="@+id/bAcc" android:layout_width="match_parent"
+                                                                        android:layout_height="wrap_content" android:text="2. Activar accesibilidad"/>
+
+                                                                            <Button android:id="@+id/bStart" android:layout_width="match_parent"
+                                                                                    android:layout_height="wrap_content" android:text="3. Iniciar captura"/>
+
+                                                                                        <Button android:id="@+id/bTest" android:layout_width="match_parent"
+                                                                                                android:layout_height="wrap_content" android:text="4. Probar toque"/>
+
+                                                                                                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                                                                                            android:layout_marginTop="16dp" android:textColor="#9a9aa6"
+                                                                                                                    android:textSize="12sp"
+                                                                                                                            android:text="Abre Free Fire despues del paso 3. Pulsa AIM en el panel flotante."/>
+                                                                                                                            </LinearLayout>
