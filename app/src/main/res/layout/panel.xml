@@ -1,34 +1,72 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="170dp"
+    android:layout_height="440dp"
+    android:background="#0d0d10"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-            android:orientation="vertical"
-                android:background="#0d0d10"
-                    android:padding="8dp">
+        android:orientation="vertical">
 
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="VENICE AIM" android:textColor="#5a5a66"
-                                        android:textSize="10sp" android:textStyle="bold"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="VENICE AIM" android:textColor="#5a5a66"
+            android:textSize="10sp" android:textStyle="bold"/>
 
-                                            <Button android:id="@+id/tog" android:layout_width="150dp"
-                                                    android:layout_height="wrap_content" android:text="AIM: OFF"
-                                                            android:textSize="12sp"/>
+        <Button android:id="@+id/tog" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="AIM: OFF" android:textSize="12sp"/>
 
-                                                                <TextView android:id="@+id/lFov" android:layout_width="wrap_content"
-                                                                        android:layout_height="wrap_content" android:text="FOV 40" android:textColor="#9a9aa6" android:textSize="10sp"/>
-                                                                            <SeekBar android:id="@+id/sFov" android:layout_width="150dp" android:layout_height="wrap_content" android:max="55"/>
+        <TextView android:id="@+id/lFov" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="FOV 40" android:textColor="#9a9aa6" android:textSize="10sp"/>
+        <SeekBar android:id="@+id/sFov" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="55"/>
 
-                                                                                <TextView android:id="@+id/lSens" android:layout_width="wrap_content"
-                                                                                        android:layout_height="wrap_content" android:text="SENS 0.85" android:textColor="#9a9aa6" android:textSize="10sp"/>
-                                                                                            <SeekBar android:id="@+id/sSens" android:layout_width="150dp" android:layout_height="wrap_content" android:max="130"/>
+        <TextView android:id="@+id/lSens" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="SENS 0.85" android:textColor="#9a9aa6" android:textSize="10sp"/>
+        <SeekBar android:id="@+id/sSens" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="130"/>
 
-                                                                                                <TextView android:id="@+id/lOff" android:layout_width="wrap_content"
-                                                                                                        android:layout_height="wrap_content" android:text="CABEZA 14" android:textColor="#9a9aa6" android:textSize="10sp"/>
-                                                                                                            <SeekBar android:id="@+id/sOff" android:layout_width="150dp" android:layout_height="wrap_content" android:max="55"/>
+        <TextView android:id="@+id/lOff" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="CABEZA 14" android:textColor="#9a9aa6" android:textSize="10sp"/>
+        <SeekBar android:id="@+id/sOff" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="55"/>
 
-                                                                                                                <CheckBox android:id="@+id/cFire" android:layout_width="wrap_content"
-                                                                                                                        android:layout_height="wrap_content" android:text="disparo"
-                                                                                                                                android:textColor="#9a9aa6" android:textSize="11sp"/>
+        <CheckBox android:id="@+id/cFire" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="disparo"
+            android:textColor="#9a9aa6" android:textSize="11sp"/>
 
-                                                                                                                                    <Button android:id="@+id/close" android:layout_width="150dp"
-                                                                                                                                            android:layout_height="wrap_content" android:text="cerrar" android:textSize="11sp"/>
-                                                                                                                                            </LinearLayout>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="MOVIMIENTO" android:textColor="#5a5a66"
+            android:textSize="10sp" android:textStyle="bold"
+            android:layout_marginTop="6dp"/>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/mLeft" android:layout_width="0dp" android:layout_height="38dp"
+                android:layout_weight="1" android:text="&lt;" android:textSize="13sp"/>
+            <Button android:id="@+id/mUp" android:layout_width="0dp" android:layout_height="38dp"
+                android:layout_weight="1" android:text="^" android:textSize="13sp"/>
+            <Button android:id="@+id/mDown" android:layout_width="0dp" android:layout_height="38dp"
+                android:layout_weight="1" android:text="v" android:textSize="13sp"/>
+            <Button android:id="@+id/mRight" android:layout_width="0dp" android:layout_height="38dp"
+                android:layout_weight="1" android:text="&gt;" android:textSize="13sp"/>
+        </LinearLayout>
+
+        <CheckBox android:id="@+id/cFixed" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="modo fijo"
+            android:textColor="#9a9aa6" android:textSize="11sp"/>
+
+        <TextView android:id="@+id/lJx" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="JOY X 15" android:textColor="#9a9aa6" android:textSize="10sp"/>
+        <SeekBar android:id="@+id/sJx" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="45"/>
+
+        <TextView android:id="@+id/lJy" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="JOY Y 82" android:textColor="#9a9aa6" android:textSize="10sp"/>
+        <SeekBar android:id="@+id/sJy" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="95"/>
+
+        <TextView android:id="@+id/lRad" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="RECORRIDO 9" android:textColor="#9a9aa6" android:textSize="10sp"/>
+        <SeekBar android:id="@+id/sRad" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="16"/>
+
+        <Button android:id="@+id/close" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="cerrar" android:textSize="11sp"/>
+    </LinearLayout>
+</ScrollView>
