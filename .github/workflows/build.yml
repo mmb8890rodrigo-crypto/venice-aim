@@ -1,4 +1,3 @@
-
 name: apk
 on: [push, workflow_dispatch]
 jobs:
@@ -7,11 +6,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: sdk path
+        run: echo "sdk.dir=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}" > local.properties
       - uses: gradle/actions/setup-gradle@v3
-      - run: gradle wrapper --gradle-version 8.7
-      - run: ./gradlew assembleDebug --no-daemon
+        with:
+          gradle-version: 8.7
+      - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: venice-aim-apk
