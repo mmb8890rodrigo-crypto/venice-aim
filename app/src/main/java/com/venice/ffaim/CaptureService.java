@@ -1,4 +1,4 @@
- package com.venice.ffaim;
+package com.venice.ffaim;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -34,7 +34,9 @@ public class CaptureService extends Service {
     static boolean FIXED = false;
     static boolean TRIG = false;
     static boolean RUN = false;
-    static int FOV = 40, SENS = 85, OFFY = 14;
+    static boolean FORCE = false;
+    static long forcedAt = 0;
+    static int FOV = 45, POW = 120, OFFY = 16, THR = 10;
     static int JX = 15, JY = 82, RAD = 9;
     static int FX = 88, FY = 82;
     static int RX = 88, RY = 68;
@@ -45,9 +47,13 @@ public class CaptureService extends Service {
     private VirtualDisplay vd;
     private WindowManager wm;
     private View panel;
+    private TextView dbg;
     private int sw, sh, cw, ch;
     private volatile boolean run = true;
     private long lastFire = 0;
+    private long lastDbg = 0;
+    private long lockUntil = 0;
+    private double tx = 0, ty = 0;
     private float base = -1;
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -113,16 +119,24 @@ public class CaptureService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.START;
-        p.x = 12;
-        p.y = 80;
+        p.x = 10;
+        p.y = 70;
         wm.addView(panel, p);
+
+        dbg = panel.findViewById(R.id.dbg);
 
         Button tog = panel.findViewById(R.id.tog);
         tog.setOnClickListener(v -> {
             AIM = !AIM;
             base = -1;
+            lockUntil = 0;
             tog.setText(AIM ? "AIM: ON" : "AIM: OFF");
             tog.setBackgroundColor(AIM ? 0xFFFF2D3A : 0xFF1C1C22);
+        });
+
+        panel.findViewById(R.id.test).setOnClickListener(v -> {
+            FORCE = true;
+            forcedAt = System.currentTimeMillis();
         });
 
         TextView lf = panel.findViewById(R.id.lFov);
@@ -135,13 +149,13 @@ public class CaptureService extends Service {
             }
         });
 
-        TextView ls = panel.findViewById(R.id.lSens);
-        SeekBar ss = panel.findViewById(R.id.sSens);
-        ss.setProgress(SENS - 30);
-        ss.setOnSeekBarChangeListener(new Simple() {
+        TextView lp = panel.findViewById(R.id.lPow);
+        SeekBar sp = panel.findViewById(R.id.sPow);
+        sp.setProgress(POW);
+        sp.setOnSeekBarChangeListener(new Simple() {
             public void onProgressChanged(SeekBar s, int v, boolean u) {
-                SENS = v + 30;
-                ls.setText("SENS " + String.format("%.2f", SENS / 100f));
+                POW = Math.max(30, v);
+                lp.setText("POTENCIA " + String.format("%.2f", POW / 100f));
             }
         });
 
@@ -152,6 +166,16 @@ public class CaptureService extends Service {
             public void onProgressChanged(SeekBar s, int v, boolean u) {
                 OFFY = v - 10;
                 lo.setText("CABEZA " + OFFY);
+            }
+        });
+
+        TextView lt = panel.findViewById(R.id.lThr);
+        SeekBar st = panel.findViewById(R.id.sThr);
+        st.setProgress(THR);
+        st.setOnSeekBarChangeListener(new Simple() {
+            public void onProgressChanged(SeekBar s, int v, boolean u) {
+                THR = Math.max(3, v);
+                lt.setText("UMBRAL " + THR);
             }
         });
 
@@ -273,7 +297,7 @@ public class CaptureService extends Service {
     private float btnLum(byte[] buf, int rs) {
         int cx = (int) (cw * FX / 100f);
         int cy = (int) (ch * FY / 100f);
-        int r = Math.max(10, (int) (cw * 0.05f));
+        int r = Math.max(14, (int) (cw * 0.07f));
         int sum = 0, n = 0;
         for (int y = cy - r; y <= cy + r; y += 2) {
             if (y < 0 || y >= ch) continue;
@@ -296,22 +320,22 @@ public class CaptureService extends Service {
             float rx = sw * RX / 100f;
             float ry = sh * RY / 100f;
             gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
-                    TouchService.line(rx, ry, rx + 1, ry), 0, 200));
+                    TouchService.line(rx, ry, rx + 1, ry), 0, 220));
         }
         if (DIR != null) {
             float[] p = joy(DIR);
             gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
-                    TouchService.line(p[0], p[1], p[2], p[3]), 0, 120));
+                    TouchService.line(p[0], p[1], p[2], p[3]), 0, 130));
         }
         return gb;
     }
 
     private void loop() {
         byte[] buf = new byte[cw * ch * 4 + 4096];
-        int[] cells = new int[(cw / 16 + 2) * (ch / 16 + 2)];
+        int[] cells = new int[(cw / 12 + 2) * (ch / 12 + 2)];
         int[] sumX = new int[cells.length];
         int[] sumY = new int[cells.length];
-        int gw = cw / 16 + 2;
+        int gw = cw / 12 + 2;
 
         while (run) {
             try {
@@ -319,13 +343,15 @@ public class CaptureService extends Service {
                     if (DIR != null || RUN) {
                         if (TouchService.I != null)
                             TouchService.I.send(gestures().build());
-                        Thread.sleep(150);
+                        Thread.sleep(160);
                     } else {
                         Thread.sleep(60);
                     }
                     continue;
                 }
                 if (TouchService.I == null) { Thread.sleep(60); continue; }
+
+                if (FORCE && System.currentTimeMillis() - forcedAt > 2500) FORCE = false;
 
                 Image img = reader.acquireLatestImage();
                 if (img == null) {
@@ -347,7 +373,7 @@ public class CaptureService extends Service {
                 float lum = btnLum(buf, rs);
                 if (lum >= 0) {
                     if (base < 0) base = lum;
-                    if (Math.abs(lum - base) > 10f) firing = true;
+                    if (Math.abs(lum - base) > THR) firing = true;
                     else base = base * 0.9f + lum * 0.1f;
                 }
 
@@ -368,7 +394,7 @@ public class CaptureService extends Service {
                         int g = buf[o + 1] & 0xFF;
                         int bl = buf[o + 2] & 0xFF;
                         if (r > 115 && r - g > 50 && r - bl > 50) {
-                            int ci = (y / 16) * gw + (x / 16);
+                            int ci = (y / 12) * gw + (x / 12);
                             cells[ci]++;
                             sumX[ci] += x;
                             sumY[ci] += y;
@@ -379,34 +405,62 @@ public class CaptureService extends Service {
 
                 boolean hasAim = false;
                 float dx = 0, dy = 0;
+                boolean locked = System.currentTimeMillis() < lockUntil;
 
                 if (found >= 10) {
+                    double refx = locked ? tx : cw / 2.0;
+                    double refy = locked ? ty : ch / 2.0;
                     int best = -1;
                     double bs = 0;
                     for (int i = 0; i < cells.length; i++) {
                         if (cells[i] < 6) continue;
-                        double px = (sumX[i] / (double) cells[i]) - fw / 2.0;
-                        double py = (sumY[i] / (double) cells[i]) - fw / 2.0;
-                        double sc = cells[i] / (1.0 + Math.hypot(px, py) * 0.06);
+                        double px = sumX[i] / (double) cells[i];
+                        double py = sumY[i] / (double) cells[i];
+                        double sc = cells[i] / (1.0 + Math.hypot(px - refx, py - refy)
+                                * (locked ? 0.25 : 0.06));
                         if (sc > bs) { bs = sc; best = i; }
                     }
                     if (best >= 0) {
-                        double ax = sumX[best] / (double) cells[best] - fw / 2.0;
-                        double ay = sumY[best] / (double) cells[best] - fw / 2.0 + OFFY;
-                        dx = (float) (ax * 2 * SENS / 100f);
-                        dy = (float) (ay * 2 * SENS / 100f);
-                        hasAim = Math.abs(dx) > 4 || Math.abs(dy) > 4;
+                        int cellX = (best % gw) * 12;
+                        int cellY = (best / gw) * 12;
+                        tx = sumX[best] / (double) cells[best];
+                        ty = sumY[best] / (double) cells[best];
+                        lockUntil = System.currentTimeMillis() + 700;
+
+                        int bottom = cellY;
+                        for (int yy = cellY; yy < cellY + 12; yy++) {
+                            int rowc = (y0 + yy) * rs;
+                            for (int xx = cellX; xx < cellX + 12; xx++) {
+                                int o = rowc + (x0 + xx) * 4;
+                                int r = buf[o] & 0xFF;
+                                int g = buf[o + 1] & 0xFF;
+                                int bl = buf[o + 2] & 0xFF;
+                                if (r > 115 && r - g > 50 && r - bl > 50 && yy > bottom)
+                                    bottom = yy;
+                            }
+                        }
+
+                        dx = (float) ((tx - cw / 2.0) * 2 * POW / 100.0);
+                        dy = (float) ((bottom - ch / 2.0 + OFFY) * 2 * POW / 100.0);
+                        hasAim = Math.abs(dx) > 3 || Math.abs(dy) > 3;
                     }
                 }
 
-                if (TRIG && !firing) hasAim = false;
+                if (TRIG && !firing && !FORCE) hasAim = false;
+
+                if (System.currentTimeMillis() - lastDbg > 250) {
+                    lastDbg = System.currentTimeMillis();
+                    final String s = "tag " + found + " | fire " + (firing ? "SI" : "no")
+                            + " | " + (locked ? "ENGANCHADO" : "libre");
+                    if (dbg != null) dbg.post(() -> dbg.setText(s));
+                }
 
                 if (hasAim || DIR != null || RUN) {
                     android.accessibilityservice.GestureDescription.Builder gb = gestures();
                     if (hasAim) {
                         gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
                                 TouchService.line(sw / 2f, sh / 2f,
-                                        sw / 2f + dx, sh / 2f + dy), 0, 45));
+                                        sw / 2f + dx, sh / 2f + dy), 0, 55));
                     }
                     TouchService.I.send(gb.build());
                 }
@@ -417,7 +471,7 @@ public class CaptureService extends Service {
                     TouchService.I.tap(sw * 0.88f, sh * 0.82f);
                 }
 
-                Thread.sleep(DIR != null || RUN ? 110 : 90);
+                Thread.sleep(hasAim ? 45 : 70);
             } catch (Exception e) {
                 try { Thread.sleep(120); } catch (Exception ignored) {}
             }
@@ -429,10 +483,12 @@ public class CaptureService extends Service {
         run = false;
         DIR = null;
         RUN = false;
+        FORCE = false;
+        lockUntil = 0;
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
         try { if (reader != null) reader.close(); } catch (Exception ignored) {}
         try { if (proj != null) proj.stop(); } catch (Exception ignored) {}
         super.onDestroy();
     }
-}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+}
