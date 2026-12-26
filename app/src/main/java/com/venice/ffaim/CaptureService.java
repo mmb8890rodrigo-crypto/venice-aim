@@ -32,8 +32,12 @@ public class CaptureService extends Service {
     static boolean AIM = false;
     static boolean FIRE = false;
     static boolean FIXED = false;
+    static boolean TRIG = false;
+    static boolean RUN = false;
     static int FOV = 40, SENS = 85, OFFY = 14;
     static int JX = 15, JY = 82, RAD = 9;
+    static int FX = 88, FY = 82;
+    static int RX = 88, RY = 68;
     static String DIR = null;
 
     private MediaProjection proj;
@@ -44,6 +48,7 @@ public class CaptureService extends Service {
     private int sw, sh, cw, ch;
     private volatile boolean run = true;
     private long lastFire = 0;
+    private float base = -1;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -109,12 +114,13 @@ public class CaptureService extends Service {
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.START;
         p.x = 12;
-        p.y = 90;
+        p.y = 80;
         wm.addView(panel, p);
 
         Button tog = panel.findViewById(R.id.tog);
         tog.setOnClickListener(v -> {
             AIM = !AIM;
+            base = -1;
             tog.setText(AIM ? "AIM: ON" : "AIM: OFF");
             tog.setBackgroundColor(AIM ? 0xFFFF2D3A : 0xFF1C1C22);
         });
@@ -149,11 +155,62 @@ public class CaptureService extends Service {
             }
         });
 
+        CheckBox ct = panel.findViewById(R.id.cTrig);
+        ct.setOnCheckedChangeListener((b, c) -> {
+            TRIG = c;
+            base = -1;
+        });
+
+        TextView lfx = panel.findViewById(R.id.lFx);
+        SeekBar sfx = panel.findViewById(R.id.sFx);
+        sfx.setProgress(FX);
+        sfx.setOnSeekBarChangeListener(new Simple() {
+            public void onProgressChanged(SeekBar s, int v, boolean u) {
+                FX = Math.max(2, v);
+                lfx.setText("BOTON X " + FX);
+                base = -1;
+            }
+        });
+
+        TextView lfy = panel.findViewById(R.id.lFy);
+        SeekBar sfy = panel.findViewById(R.id.sFy);
+        sfy.setProgress(FY);
+        sfy.setOnSeekBarChangeListener(new Simple() {
+            public void onProgressChanged(SeekBar s, int v, boolean u) {
+                FY = Math.max(2, v);
+                lfy.setText("BOTON Y " + FY);
+                base = -1;
+            }
+        });
+
         CheckBox cf = panel.findViewById(R.id.cFire);
         cf.setOnCheckedChangeListener((b, c) -> FIRE = c);
 
-        CheckBox fx = panel.findViewById(R.id.cFixed);
-        fx.setOnCheckedChangeListener((b, c) -> {
+        CheckBox cr = panel.findViewById(R.id.cRun);
+        cr.setOnCheckedChangeListener((b, c) -> RUN = c);
+
+        TextView lrx = panel.findViewById(R.id.lRx);
+        SeekBar srx = panel.findViewById(R.id.sRx);
+        srx.setProgress(RX);
+        srx.setOnSeekBarChangeListener(new Simple() {
+            public void onProgressChanged(SeekBar s, int v, boolean u) {
+                RX = Math.max(2, v);
+                lrx.setText("CORRER X " + RX);
+            }
+        });
+
+        TextView lry = panel.findViewById(R.id.lRy);
+        SeekBar sry = panel.findViewById(R.id.sRy);
+        sry.setProgress(RY);
+        sry.setOnSeekBarChangeListener(new Simple() {
+            public void onProgressChanged(SeekBar s, int v, boolean u) {
+                RY = Math.max(2, v);
+                lry.setText("CORRER Y " + RY);
+            }
+        });
+
+        CheckBox fx2 = panel.findViewById(R.id.cFixed);
+        fx2.setOnCheckedChangeListener((b, c) -> {
             FIXED = c;
             if (!c) DIR = null;
         });
@@ -213,10 +270,40 @@ public class CaptureService extends Service {
         public void onStopTrackingTouch(SeekBar s) {}
     }
 
-    private void sendMove() {
-        if (DIR == null || TouchService.I == null) return;
-        float[] p = joy(DIR);
-        TouchService.I.swipe(p[0], p[1], p[2], p[3], 900);
+    private float btnLum(byte[] buf, int rs) {
+        int cx = (int) (cw * FX / 100f);
+        int cy = (int) (ch * FY / 100f);
+        int r = Math.max(10, (int) (cw * 0.05f));
+        int sum = 0, n = 0;
+        for (int y = cy - r; y <= cy + r; y += 2) {
+            if (y < 0 || y >= ch) continue;
+            int row = y * rs;
+            for (int x = cx - r; x <= cx + r; x += 2) {
+                if (x < 0 || x >= cw) continue;
+                int o = row + x * 4;
+                sum += (buf[o] & 0xFF) + (buf[o + 1] & 0xFF) + (buf[o + 2] & 0xFF);
+                n++;
+            }
+        }
+        return n == 0 ? -1 : sum / (float) (n * 3);
+    }
+
+    private android.accessibilityservice.GestureDescription.Builder gestures() {
+        android.accessibilityservice.GestureDescription.Builder gb =
+                new android.accessibilityservice.GestureDescription.Builder();
+
+        if (RUN && TouchService.I != null) {
+            float rx = sw * RX / 100f;
+            float ry = sh * RY / 100f;
+            gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
+                    TouchService.line(rx, ry, rx + 1, ry), 0, 200));
+        }
+        if (DIR != null) {
+            float[] p = joy(DIR);
+            gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
+                    TouchService.line(p[0], p[1], p[2], p[3]), 0, 120));
+        }
+        return gb;
     }
 
     private void loop() {
@@ -229,9 +316,10 @@ public class CaptureService extends Service {
         while (run) {
             try {
                 if (!AIM) {
-                    if (DIR != null) {
-                        sendMove();
-                        Thread.sleep(850);
+                    if (DIR != null || RUN) {
+                        if (TouchService.I != null)
+                            TouchService.I.send(gestures().build());
+                        Thread.sleep(150);
                     } else {
                         Thread.sleep(60);
                     }
@@ -241,7 +329,7 @@ public class CaptureService extends Service {
 
                 Image img = reader.acquireLatestImage();
                 if (img == null) {
-                    sendMove();
+                    if (DIR != null || RUN) TouchService.I.send(gestures().build());
                     Thread.sleep(40);
                     continue;
                 }
@@ -254,6 +342,14 @@ public class CaptureService extends Service {
                 if (b.remaining() < need) { img.close(); continue; }
                 b.get(buf, 0, need);
                 img.close();
+
+                boolean firing = false;
+                float lum = btnLum(buf, rs);
+                if (lum >= 0) {
+                    if (base < 0) base = lum;
+                    if (Math.abs(lum - base) > 10f) firing = true;
+                    else base = base * 0.9f + lum * 0.1f;
+                }
 
                 int fw = cw * FOV / 100;
                 int x0 = cw / 2 - fw / 2;
@@ -303,15 +399,10 @@ public class CaptureService extends Service {
                     }
                 }
 
-                if (hasAim || DIR != null) {
-                    android.accessibilityservice.GestureDescription.Builder gb =
-                            new android.accessibilityservice.GestureDescription.Builder();
+                if (TRIG && !firing) hasAim = false;
 
-                    if (DIR != null) {
-                        float[] p = joy(DIR);
-                        gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
-                                TouchService.line(p[0], p[1], p[2], p[3]), 0, 160));
-                    }
+                if (hasAim || DIR != null || RUN) {
+                    android.accessibilityservice.GestureDescription.Builder gb = gestures();
                     if (hasAim) {
                         gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
                                 TouchService.line(sw / 2f, sh / 2f,
@@ -326,7 +417,7 @@ public class CaptureService extends Service {
                     TouchService.I.tap(sw * 0.88f, sh * 0.82f);
                 }
 
-                Thread.sleep(DIR != null ? 100 : 90);
+                Thread.sleep(DIR != null || RUN ? 110 : 90);
             } catch (Exception e) {
                 try { Thread.sleep(120); } catch (Exception ignored) {}
             }
@@ -337,15 +428,15 @@ public class CaptureService extends Service {
     public void onDestroy() {
         run = false;
         DIR = null;
+        RUN = false;
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
-        try { if (reader != null) reader.close(); } catch (Exception ignored) {}
+        try { if (reader != null) reader.release(); } catch (Exception ignored) {}
         try { if (proj != null) proj.stop(); } catch (Exception ignored) {}
         super.onDestroy();
     }
 }
+     
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
-                                                                                                                                                                                                                                                                                                                                                                                                                                            
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
