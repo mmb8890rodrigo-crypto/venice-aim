@@ -144,7 +144,7 @@ public class CaptureService extends Service {
         sf.setProgress(FOV - 15);
         sf.setOnSeekBarChangeListener(new Simple() {
             public void onProgressChanged(SeekBar s, int v, boolean u) {
-                FOV = v + 15;
+                FOV = v + 200;
                 lf.setText("FOV " + FOV);
             }
         });
