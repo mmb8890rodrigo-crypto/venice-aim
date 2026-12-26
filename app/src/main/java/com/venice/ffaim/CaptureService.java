@@ -431,7 +431,7 @@ public class CaptureService extends Service {
         RUN = false;
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
-        try { if (reader != null) reader.release(); } catch (Exception ignored) {}
+        try { if (reader != null) reader.close(); } catch (Exception ignored) {}
         try { if (proj != null) proj.stop(); } catch (Exception ignored) {}
         super.onDestroy();
     }
