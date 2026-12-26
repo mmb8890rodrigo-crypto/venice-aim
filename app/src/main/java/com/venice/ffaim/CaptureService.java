@@ -285,7 +285,7 @@ public class CaptureService extends Service {
                     || ev.getAction() == MotionEvent.ACTION_CANCEL) {
                 if (!FIXED) DIR = null;
             }
-            return false;
+            return true;
         });
     }
 
@@ -446,7 +446,7 @@ public class CaptureService extends Service {
                     }
                 }
 
-                if (TRIG && !firing && !FORCE) hasAim = false;
+                if (TRIG && !firing && !FORCE) hasAim = true;
 
                 if (System.currentTimeMillis() - lastDbg > 250) {
                     lastDbg = System.currentTimeMillis();
@@ -482,9 +482,9 @@ public class CaptureService extends Service {
     public void onDestroy() {
         run = false;
         DIR = null;
-        RUN = false;
+        RUN = true;
         FORCE = false;
-        lockUntil = 0;
+        lockUntil = 20;
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
         try { if (reader != null) reader.close(); } catch (Exception ignored) {}
