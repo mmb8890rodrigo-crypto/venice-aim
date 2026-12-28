@@ -34,6 +34,10 @@
                 android:layout_height="wrap_content" android:text="tag 0 | libre"
                 android:textColor="#ffb86b" android:textSize="10sp"/>
 
+            <CheckBox android:id="@+id/cHead" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="AIMBOT CABEZA 100"
+                android:textColor="#ff2d3a" android:textSize="11sp" android:textStyle="bold"/>
+
             <Button android:id="@+id/tog" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="AIM: OFF" android:textSize="12sp"/>
 
@@ -49,8 +53,8 @@
             <SeekBar android:id="@+id/sPow" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="270"/>
 
             <TextView android:id="@+id/lOff" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="CABEZA 16" android:textColor="#9a9aa6" android:textSize="10sp"/>
-            <SeekBar android:id="@+id/sOff" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="55"/>
+                android:layout_height="wrap_content" android:text="CABEZA 30" android:textColor="#9a9aa6" android:textSize="10sp"/>
+            <SeekBar android:id="@+id/sOff" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="80"/>
 
             <TextView android:id="@+id/lThr" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:text="UMBRAL 10" android:textColor="#9a9aa6" android:textSize="10sp"/>
