@@ -35,8 +35,9 @@ public class CaptureService extends Service {
     static boolean TRIG = false;
     static boolean RUN = false;
     static boolean FORCE = false;
+    static boolean HEAD100 = false;
     static long forcedAt = 0;
-    static int FOV = 45, POW = 120, OFFY = 16, THR = 10;
+    static int FOV = 45, POW = 120, OFFY = 30, THR = 10;
     static int JX = 15, JY = 82, RAD = 9;
     static int FX = 88, FY = 82;
     static int RX = 88, RY = 68;
@@ -56,6 +57,7 @@ public class CaptureService extends Service {
     private long lastFire = 0;
     private long lastDbg = 0;
     private long lockUntil = 0;
+    private int shots = 0;
     private double tx = 0, ty = 0;
     private float base = -1;
 
@@ -169,6 +171,9 @@ public class CaptureService extends Service {
             }
         });
 
+        CheckBox ch = panel.findViewById(R.id.cHead);
+        ch.setOnCheckedChangeListener((b, c) -> HEAD100 = c);
+
         Button tog = panel.findViewById(R.id.tog);
         tog.setOnClickListener(v -> {
             AIM = !AIM;
@@ -205,10 +210,10 @@ public class CaptureService extends Service {
 
         TextView lo = panel.findViewById(R.id.lOff);
         SeekBar so = panel.findViewById(R.id.sOff);
-        so.setProgress(OFFY + 10);
+        so.setProgress(OFFY);
         so.setOnSeekBarChangeListener(new Simple() {
             public void onProgressChanged(SeekBar s, int v, boolean u) {
-                OFFY = v - 10;
+                OFFY = Math.max(0, v);
                 lo.setText("CABEZA " + OFFY);
             }
         });
@@ -430,6 +435,12 @@ public class CaptureService extends Service {
                 java.util.Arrays.fill(sumY, 0);
                 int found = 0;
 
+                int maxPix = (fw / 2 + 2) * (fw / 2 + 2);
+                int[] xs = new int[maxPix];
+                int[] ys = new int[maxPix];
+                int[] keys = new int[maxPix];
+                int xsLen = 0;
+
                 for (int y = 0; y < fw; y += 2) {
                     int row = (y0 + y) * rs;
                     for (int x = 0; x < fw; x += 2) {
@@ -443,12 +454,20 @@ public class CaptureService extends Service {
                             sumX[ci] += x;
                             sumY[ci] += y;
                             found++;
+                            if (xsLen < maxPix) {
+                                xs[xsLen] = x;
+                                ys[xsLen] = y;
+                                keys[xsLen] = ci;
+                                xsLen++;
+                            }
                         }
                     }
                 }
 
                 boolean hasAim = false;
+                boolean foundTarget = false;
                 float dx = 0, dy = 0;
+                float dxNeed = 0, dyNeed = 0;
                 boolean locked = System.currentTimeMillis() < lockUntil;
 
                 if (found >= 10) {
@@ -465,37 +484,54 @@ public class CaptureService extends Service {
                         if (sc > bs) { bs = sc; best = i; }
                     }
                     if (best >= 0) {
-                        int cellX = (best % gw) * 12;
-                        int cellY = (best / gw) * 12;
-                        tx = sumX[best] / (double) cells[best];
-                        ty = sumY[best] / (double) cells[best];
-                        lockUntil = System.currentTimeMillis() + 700;
-
-                        int bottom = cellY;
-                        for (int yy = cellY; yy < cellY + 12; yy++) {
-                            int rowc = (y0 + yy) * rs;
-                            for (int xx = cellX; xx < cellX + 12; xx++) {
-                                int o = rowc + (x0 + xx) * 4;
-                                int r = buf[o] & 0xFF;
-                                int g = buf[o + 1] & 0xFF;
-                                int bl = buf[o + 2] & 0xFF;
-                                if (r > 115 && r - g > 50 && r - bl > 50 && yy > bottom)
-                                    bottom = yy;
-                            }
+                        int minX = Integer.MAX_VALUE, maxX = -1, minY = Integer.MAX_VALUE, maxY = -1;
+                        for (int k = 0; k < xsLen; k++) {
+                            if (keys[k] != best) continue;
+                            if (xs[k] < minX) minX = xs[k];
+                            if (xs[k] > maxX) maxX = xs[k];
+                            if (ys[k] < minY) minY = ys[k];
+                            if (ys[k] > maxY) maxY = ys[k];
                         }
+                        if (maxX >= 0) {
+                            double w = Math.max(4, maxX - minX + 1);
+                            double cxp = (minX + maxX) / 2.0;
+                            double headY = maxY + w * OFFY / 100.0;
+                            tx = cxp;
+                            ty = (minY + maxY) / 2.0;
+                            lockUntil = System.currentTimeMillis() + 700;
+                            dxNeed = (float) ((cxp - cw / 2.0) * 2);
+                            dyNeed = (float) ((headY - ch / 2.0) * 2);
+                            foundTarget = true;
 
-                        dx = (float) ((tx - cw / 2.0) * 2 * POW / 100.0);
-                        dy = (float) ((bottom - ch / 2.0 + OFFY) * 2 * POW / 100.0);
-                        hasAim = Math.abs(dx) > 3 || Math.abs(dy) > 3;
+                            double gain = POW / 100.0;
+                            if (HEAD100) {
+                                if (Math.abs(dyNeed) <= 12) gain *= 0.65;
+                            } else if (Math.hypot(dxNeed, dyNeed) < 60) {
+                                gain *= 0.7;
+                            }
+                            double sx = dxNeed * gain;
+                            double sy = dyNeed * gain;
+                            if (HEAD100 && Math.abs(dyNeed) > 12) sx = 0;
+                            double mag = Math.hypot(sx, sy);
+                            double lim = HEAD100 ? 40 : 46;
+                            if (mag > lim) {
+                                sx *= lim / mag;
+                                sy *= lim / mag;
+                            }
+                            if (Math.abs(sx) < 2 && Math.abs(sy) < 2) { sx = 0; sy = 0; }
+                            dx = (float) sx;
+                            dy = (float) sy;
+                            hasAim = dx != 0 || dy != 0;
+                        }
                     }
                 }
 
-                if (TRIG && !firing && !FORCE) hasAim = false;
+                if (TRIG && !firing && !FORCE && !HEAD100) hasAim = false;
 
                 if (System.currentTimeMillis() - lastDbg > 250) {
                     lastDbg = System.currentTimeMillis();
-                    final String s = "tag " + found + " | fire " + (firing ? "SI" : "no")
-                            + " | " + (locked ? "ENGANCHADO" : "libre");
+                    final String s = "tag " + found + " | " + (locked ? "ENGANCHADO" : "libre")
+                            + (HEAD100 ? " | CABEZA" : "") + " | d " + (int) dxNeed + "," + (int) dyNeed;
                     if (dbg != null) dbg.post(() -> dbg.setText(s));
                 }
 
@@ -504,15 +540,21 @@ public class CaptureService extends Service {
                     if (hasAim) {
                         gb.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(
                                 TouchService.line(sw / 2f, sh / 2f,
-                                        sw / 2f + dx, sh / 2f + dy), 0, 55));
+                                        sw / 2f + dx, sh / 2f + dy), 0, 50));
                     }
                     TouchService.I.send(gb.build());
                 }
 
-                if (FIRE && hasAim && Math.abs(dx) < 30
-                        && System.currentTimeMillis() - lastFire > 220) {
+                if ((HEAD100 || FIRE) && foundTarget
+                        && Math.abs(dxNeed) < 16 && Math.abs(dyNeed) < 16
+                        && System.currentTimeMillis() - lastFire > 130) {
                     lastFire = System.currentTimeMillis();
-                    TouchService.I.tap(sw * 0.88f, sh * 0.82f);
+                    shots++;
+                    if (shots >= 3) {
+                        shots = 0;
+                        lastFire = System.currentTimeMillis() + 260;
+                    }
+                    TouchService.I.tap(sw * FX / 100f, sh * FY / 100f);
                 }
 
                 Thread.sleep(hasAim ? 45 : 70);
@@ -528,6 +570,7 @@ public class CaptureService extends Service {
         DIR = null;
         RUN = false;
         FORCE = false;
+        HEAD100 = false;
         lockUntil = 0;
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
