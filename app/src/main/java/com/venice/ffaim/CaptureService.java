@@ -47,6 +47,9 @@ public class CaptureService extends Service {
     private VirtualDisplay vd;
     private WindowManager wm;
     private View panel;
+    private WindowManager.LayoutParams wp;
+    private View full;
+    private Button mini;
     private TextView dbg;
     private int sw, sh, cw, ch;
     private volatile boolean run = true;
@@ -121,9 +124,50 @@ public class CaptureService extends Service {
         p.gravity = Gravity.TOP | Gravity.START;
         p.x = 10;
         p.y = 70;
+        wp = p;
         wm.addView(panel, p);
 
         dbg = panel.findViewById(R.id.dbg);
+        full = panel.findViewById(R.id.full);
+        mini = panel.findViewById(R.id.mini);
+
+        panel.findViewById(R.id.hide).setOnClickListener(v -> {
+            full.setVisibility(View.GONE);
+            mini.setVisibility(View.VISIBLE);
+        });
+
+        mini.setOnTouchListener(new View.OnTouchListener() {
+            float downX, downY;
+            int sx, sy;
+            boolean moved;
+
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = e.getRawX();
+                        downY = e.getRawY();
+                        sx = wp.x;
+                        sy = wp.y;
+                        moved = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        int nx = sx + (int) (e.getRawX() - downX);
+                        int ny = sy + (int) (e.getRawY() - downY);
+                        if (Math.abs(nx - sx) > 8 || Math.abs(ny - sy) > 8) moved = true;
+                        wp.x = nx;
+                        wp.y = ny;
+                        try { wm.updateViewLayout(panel, wp); } catch (Exception ignored) {}
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!moved) {
+                            mini.setVisibility(View.GONE);
+                            full.setVisibility(View.VISIBLE);
+                        }
+                        return true;
+                }
+                return false;
+            }
+        });
 
         Button tog = panel.findViewById(R.id.tog);
         tog.setOnClickListener(v -> {
@@ -144,7 +188,7 @@ public class CaptureService extends Service {
         sf.setProgress(FOV - 15);
         sf.setOnSeekBarChangeListener(new Simple() {
             public void onProgressChanged(SeekBar s, int v, boolean u) {
-                FOV = v + 200;
+                FOV = v + 15;
                 lf.setText("FOV " + FOV);
             }
         });
@@ -285,7 +329,7 @@ public class CaptureService extends Service {
                     || ev.getAction() == MotionEvent.ACTION_CANCEL) {
                 if (!FIXED) DIR = null;
             }
-            return true;
+            return false;
         });
     }
 
@@ -446,7 +490,7 @@ public class CaptureService extends Service {
                     }
                 }
 
-                if (TRIG && !firing && !FORCE) hasAim = true;
+                if (TRIG && !firing && !FORCE) hasAim = false;
 
                 if (System.currentTimeMillis() - lastDbg > 250) {
                     lastDbg = System.currentTimeMillis();
@@ -482,9 +526,9 @@ public class CaptureService extends Service {
     public void onDestroy() {
         run = false;
         DIR = null;
-        RUN = true;
+        RUN = false;
         FORCE = false;
-        lockUntil = 20;
+        lockUntil = 0;
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
         try { if (reader != null) reader.close(); } catch (Exception ignored) {}
