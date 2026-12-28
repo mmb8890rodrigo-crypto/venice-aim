@@ -29,16 +29,16 @@ import android.widget.TextView;
 import java.nio.ByteBuffer;
 
 public class CaptureService extends Service {
-    static boolean AIM = false;
-    static boolean FIRE = false;
-    static boolean FIXED = false;
-    static boolean TRIG = false;
-    static boolean RUN = false;
-    static boolean FORCE = false;
-    static boolean HEAD100 = false;
+    static boolean AIM = true;
+    static boolean FIRE = true;
+    static boolean FIXED = true;
+    static boolean TRIG = true;
+    static boolean RUN = true;
+    static boolean FORCE = true;
+    static boolean HEAD100 = true;
     static long forcedAt = 0;
-    static int FOV = 45, POW = 120, OFFY = 30, THR = 10;
-    static int JX = 15, JY = 82, RAD = 9;
+    static int FOV = 45, POW = 1000, OFFY = 1000, THR = 1000;
+    static int JX = 15, JY = 82, RAD = 100;
     static int FX = 88, FY = 82;
     static int RX = 88, RY = 68;
     static String DIR = null;
