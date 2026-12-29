@@ -33,7 +33,7 @@ import android.widget.TextView;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
-public class CaptureService extends Service implements MediaProjection.Callback {
+public class CaptureService extends Service {
 
     private static final String CH_ID = "venice_aim";
     private static final String PREFS = "venice_aim_cfg";
@@ -68,7 +68,7 @@ public class CaptureService extends Service implements MediaProjection.Callback 
     private Handler handler;
     private SharedPreferences prefs;
 
-    private int sw, sh, cw, ch, gw, maxPix;
+    private int sw, sh, cw, ch, gw, maxPix, dpi;
     private volatile boolean run = true;
     private long lastFire = 0, lastDbg = 0, lockUntil = 0;
     private int shots = 0;
@@ -81,6 +81,19 @@ public class CaptureService extends Service implements MediaProjection.Callback 
     private long fpsAt = 0;
 
     private final AutoAim autoAim = new AutoAim();
+
+    // Callback de la proyección (clase abstracta, no interfaz)
+    private final MediaProjection.Callback projCb = new MediaProjection.Callback() {
+        @Override
+        public void onStop() {
+            run = false;
+        }
+
+        @Override
+        public void onCapturedContentResize(int width, int height) {
+            if (handler != null) handler.post(() -> resize(width, height));
+        }
+    };
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -127,6 +140,7 @@ public class CaptureService extends Service implements MediaProjection.Callback 
         wm.getDefaultDisplay().getRealMetrics(dm);
         sw = dm.widthPixels;
         sh = dm.heightPixels;
+        dpi = dm.densityDpi;
         cw = sw / 2;
         ch = sh / 2;
         gw = cw / 12 + 2;
@@ -151,10 +165,10 @@ public class CaptureService extends Service implements MediaProjection.Callback 
         MediaProjectionManager m =
                 (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         proj = m.getMediaProjection(code, data);
-        proj.registerCallback(this, handler);
+        proj.registerCallback(projCb, handler);
 
         reader = ImageReader.newInstance(cw, ch, PixelFormat.RGBA_8888, 3);
-        vd = proj.createVirtualDisplay("aim", cw, ch, dm.densityDpi,
+        vd = proj.createVirtualDisplay("aim", cw, ch, dpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 reader.getSurface(), null, handler);
         reader.setOnImageAvailableListener(this::onFrame, handler);
@@ -164,9 +178,41 @@ public class CaptureService extends Service implements MediaProjection.Callback 
         return START_NOT_STICKY;
     }
 
-    @Override
-    public void onStop() {
-        run = false;
+    private void resize(int w, int h) {
+        int nw = Math.max(2, w / 2);
+        int nh = Math.max(2, h / 2);
+        if (nw == cw && nh == ch) return;
+
+        sw = Math.max(2, w);
+        sh = Math.max(2, h);
+        cw = nw;
+        ch = nh;
+        gw = cw / 12 + 2;
+
+        int maxFw = cw * 70 / 100;
+        maxPix = (maxFw / 2 + 2) * (maxFw / 2 + 2);
+        buf = new byte[cw * ch * 4 + 4096];
+        cells = new int[(cw / 12 + 2) * (ch / 12 + 2)];
+        sumX = new int[cells.length];
+        sumY = new int[cells.length];
+        xs = new int[maxPix];
+        ys = new int[maxPix];
+        keys = new int[maxPix];
+
+        autoAim.attach(new AutoAim.Transformable(sw / 2f, sh / 2f));
+
+        try {
+            if (reader != null) {
+                reader.setOnImageAvailableListener(null, null);
+                reader.close();
+            }
+            reader = ImageReader.newInstance(cw, ch, PixelFormat.RGBA_8888, 3);
+            reader.setOnImageAvailableListener(this::onFrame, handler);
+            if (vd != null) {
+                vd.resize(w, h, dpi);
+                vd.setSurface(reader.getSurface());
+            }
+        } catch (Exception ignored) {}
     }
 
     // ---------------- panel ----------------
@@ -233,7 +279,7 @@ public class CaptureService extends Service implements MediaProjection.Callback 
 
         slider(R.id.sVel, R.id.lVel, VEL - 60, 900, 60,
                 v -> { VEL = v; autoAim.rotationSpeed = v; },
-                v -> "GIRO " + v + "°/s");
+                v -> "GIRO " + v + "/s");
 
         slider(R.id.sThr, R.id.lThr, THR - 3, 40, 3,
                 v -> THR = v, v -> "UMBRAL " + v);
@@ -289,6 +335,7 @@ public class CaptureService extends Service implements MediaProjection.Callback 
     }
 
     private interface IntSink { void set(int v); }
+
     private interface IntText { String make(int v); }
 
     private void slider(int seekId, int labelId, int progress, int max, int min,
@@ -582,7 +629,7 @@ public class CaptureService extends Service implements MediaProjection.Callback 
 
             if (now - lastDbg > 250) {
                 lastDbg = now;
-                final String s = "tag " + found + " | " + (locked ? "ENGANCHADO" : "libre")
+                final String s = "tag " + found + " | " + (locked ? "ENGA" : "libre")
                         + (HEAD100 ? " | CABEZA" : "") + " | d " + (int) dxNeed + "," + (int) dyNeed;
                 if (dbg != null) dbg.post(() -> dbg.setText(s));
             }
@@ -642,7 +689,7 @@ public class CaptureService extends Service implements MediaProjection.Callback 
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
         try { if (reader != null) reader.close(); } catch (Exception ignored) {}
-        try { if (proj != null) proj.unregisterCallback(this); } catch (Exception ignored) {}
+        try { if (proj != null) proj.unregisterCallback(projCb); } catch (Exception ignored) {}
         try { if (proj != null) proj.stop(); } catch (Exception ignored) {}
         try { if (worker != null) worker.quitSafely(); } catch (Exception ignored) {}
         stopForeground(STOP_FOREGROUND_REMOVE);
