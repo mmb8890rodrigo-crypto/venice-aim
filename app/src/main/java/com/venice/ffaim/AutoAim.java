@@ -8,12 +8,13 @@ public class AutoAim {
         public Transformable(float x, float y) { this.x = x; this.y = y; }
     }
 
-    public float rotationSpeed = 360f;  // grados por segundo
-    public float maxRange = 0f;         // 0 = sin límite
-    public float deadZonePx = 2f;       // no mover por debajo de esto
-    public float maxStepPx = 46f;       // tope de desplazamiento por frame
+    public float rotationSpeed = 360f;
+    public float maxRange = 0f;
+    public float deadZonePx = 2f;
+    public float maxStepPx = 46f;
 
-    public float dx = 0f, dy = 0f;
+    public float dx = 0f;
+    public float dy = 0f;
 
     private Transformable self = null;
     private Transformable target = null;
@@ -29,6 +30,8 @@ public class AutoAim {
         dy = 0f;
     }
 
+    public boolean hasTarget() { return target != null; }
+
     public void reset() {
         target = null;
         dx = 0f;
@@ -36,8 +39,6 @@ public class AutoAim {
         lastTick = 0L;
         if (self != null) self.rotation = 0f;
     }
-
-    public boolean hasTarget() { return target != null; }
 
     public void update() {
         dx = 0f;
