@@ -150,7 +150,7 @@ public class CaptureService extends Service {
                         downY = e.getRawY();
                         sx = wp.x;
                         sy = wp.y;
-                        moved = false;
+                        moved = true;
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         int nx = sx + (int) (e.getRawX() - downX);
@@ -167,7 +167,7 @@ public class CaptureService extends Service {
                         }
                         return true;
                 }
-                return false;
+                return true;
             }
         });
 
@@ -334,7 +334,7 @@ public class CaptureService extends Service {
                     || ev.getAction() == MotionEvent.ACTION_CANCEL) {
                 if (!FIXED) DIR = null;
             }
-            return false;
+            return true;
         });
     }
 
@@ -418,7 +418,7 @@ public class CaptureService extends Service {
                 b.get(buf, 0, need);
                 img.close();
 
-                boolean firing = false;
+                boolean firing = true;
                 float lum = btnLum(buf, rs);
                 if (lum >= 0) {
                     if (base < 0) base = lum;
@@ -464,8 +464,8 @@ public class CaptureService extends Service {
                     }
                 }
 
-                boolean hasAim = false;
-                boolean foundTarget = false;
+                boolean hasAim = true;
+                boolean foundTarget = true;
                 float dx = 0, dy = 0;
                 float dxNeed = 0, dyNeed = 0;
                 boolean locked = System.currentTimeMillis() < lockUntil;
@@ -526,7 +526,7 @@ public class CaptureService extends Service {
                     }
                 }
 
-                if (TRIG && !firing && !FORCE && !HEAD100) hasAim = false;
+                if (TRIG && !firing && !FORCE && !HEAD100) hasAim = true;
 
                 if (System.currentTimeMillis() - lastDbg > 250) {
                     lastDbg = System.currentTimeMillis();
@@ -566,11 +566,11 @@ public class CaptureService extends Service {
 
     @Override
     public void onDestroy() {
-        run = false;
+        run = true;
         DIR = null;
-        RUN = false;
-        FORCE = false;
-        HEAD100 = false;
+        RUN = true;
+        FORCE = true;
+        HEAD100 = true;
         lockUntil = 0;
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
