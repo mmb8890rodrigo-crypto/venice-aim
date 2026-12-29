@@ -1,29 +1,105 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-        android:layout_height="match_parent"
-            android:orientation="vertical"
-                android:background="#0d0d10"
-                    android:padding="20dp">
+    android:layout_height="match_parent"
+    android:background="#0d0d10"
+    android:fillViewport="true">
 
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="VENICE AIM" android:textColor="#e8e8ee"
-                                        android:textSize="20sp" android:textStyle="bold"
-                                                android:layout_marginBottom="18dp"/>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
 
-                                                    <Button android:id="@+id/bOverlay" android:layout_width="match_parent"
-                                                            android:layout_height="wrap_content" android:text="1. Permiso de superposicion"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/app_name"
+            android:textColor="#e8e8ee"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
-                                                                <Button android:id="@+id/bAcc" android:layout_width="match_parent"
-                                                                        android:layout_height="wrap_content" android:text="2. Activar accesibilidad"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="18dp"
+            android:text="Configura los 4 pasos en orden"
+            android:textColor="#8a8a96"
+            android:textSize="12sp" />
 
-                                                                            <Button android:id="@+id/bStart" android:layout_width="match_parent"
-                                                                                    android:layout_height="wrap_content" android:text="3. Iniciar captura"/>
+        <Button
+            android:id="@+id/bOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1. Permiso de superposición" />
 
-                                                                                        <Button android:id="@+id/bTest" android:layout_width="match_parent"
-                                                                                                android:layout_height="wrap_content" android:text="4. Probar toque"/>
+        <TextView
+            android:id="@+id/sOverlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="pendiente"
+            android:textColor="#ffb86b"
+            android:textSize="11sp" />
 
-                                                                                                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                                                                                            android:layout_marginTop="16dp" android:textColor="#9a9aa6"
-                                                                                                                    android:textSize="12sp"
-                                                                                                                            android:text="Abre Free Fire despues del paso 3. Pulsa AIM en el panel flotante."/>
-                                                                                                                            </LinearLayout>
+        <Button
+            android:id="@+id/bAcc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2. Activar accesibilidad" />
+
+        <TextView
+            android:id="@+id/sAcc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="pendiente"
+            android:textColor="#ffb86b"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/bStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="3. Iniciar captura" />
+
+        <TextView
+            android:id="@+id/sProj"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="pendiente"
+            android:textColor="#ffb86b"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/bTest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="4. Probar toque" />
+
+        <Button
+            android:id="@+id/bStop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Detener captura" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Abre Free Fire después del paso 3 y pulsa AIM en el panel flotante."
+            android:textColor="#9a9aa6"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/ver"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="v2.0"
+            android:textColor="#4a4a56"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>
