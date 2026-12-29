@@ -1,34 +1,35 @@
 package com.venice.ffaim;
 
-import java.util.ArrayList;
-import java.util.List;
-
-// Traducción a Java del AutoAim C++ (CREADOR H44LAND G)
+// AutoAim en Java (base C++ de H44LAND G)
 public class AutoAim {
 
-    // Sustituto de sf::Transformable
     public static class Transformable {
         public float x, y, rotation;
         public Transformable(float x, float y) { this.x = x; this.y = y; }
     }
 
-    public String enemyTag = "Enemy";   // sin uso aquí: la app trabaja con píxeles
     public float rotationSpeed = 360f;  // grados por segundo
     public float maxRange = 0f;         // 0 = sin límite
+    public float deadZonePx = 2f;       // no mover por debajo de esto
+    public float maxStepPx = 46f;       // tope de desplazamiento por frame
 
-    public float dx = 0f, dy = 0f;      // salida: desplazamiento hacia el objetivo
-    public Transformable target = null;
+    public float dx = 0f, dy = 0f;
 
     private Transformable self = null;
-    private final List<Transformable> enemies = new ArrayList<>();
+    private Transformable target = null;
     private long lastTick = 0L;
 
     public void attach(Transformable self) { this.self = self; }
-    public void addEnemy(Transformable e) { if (e != null && e != self) enemies.add(e); }
-    public void clearEnemies() { enemies.clear(); }
+
+    public void setTarget(float x, float y) { target = new Transformable(x, y); }
+
+    public void clearTarget() {
+        target = null;
+        dx = 0f;
+        dy = 0f;
+    }
 
     public void reset() {
-        enemies.clear();
         target = null;
         dx = 0f;
         dy = 0f;
@@ -36,22 +37,25 @@ public class AutoAim {
         if (self != null) self.rotation = 0f;
     }
 
-    public void start() {
-        target = findClosestEnemy();
-        lastTick = System.currentTimeMillis();
-    }
+    public boolean hasTarget() { return target != null; }
 
     public void update() {
-        if (self == null) return;
+        dx = 0f;
+        dy = 0f;
+        if (self == null || target == null) return;
 
         long now = System.currentTimeMillis();
         float dt = lastTick == 0L ? 0f : (now - lastTick) / 1000f;
         lastTick = now;
+        if (dt > 0.2f) dt = 0.2f;
 
-        if (target == null || !isValid(target)) target = findClosestEnemy();
-        if (target == null) { dx = 0f; dy = 0f; return; }
+        float ox = target.x - self.x;
+        float oy = target.y - self.y;
+        float distance = (float) Math.hypot(ox, oy);
+        if (maxRange > 0f && distance > maxRange) return;
+        if (distance < deadZonePx) return;
 
-        float desired = (float) Math.toDegrees(Math.atan2(target.y - self.y, target.x - self.x));
+        float desired = (float) Math.toDegrees(Math.atan2(oy, ox));
 
         float delta = desired - self.rotation;
         while (delta > 180f) delta -= 360f;
@@ -61,32 +65,17 @@ public class AutoAim {
         float applied = Math.abs(delta) <= step ? delta : (delta > 0f ? step : -step);
         self.rotation += applied;
 
-        // Avance completo si ya está alineado, parcial mientras gira
         float k = Math.abs(delta) <= step ? 1f : step / Math.abs(delta);
-        dx = (target.x - self.x) * k;
-        dy = (target.y - self.y) * k;
-    }
+        float mx = ox * k;
+        float my = oy * k;
 
-    public Transformable findClosestEnemy() {
-        Transformable closest = null;
-        float closestDistance = Float.POSITIVE_INFINITY;
-
-        for (Transformable enemy : enemies) {
-            if (enemy == null || enemy == self) continue;
-
-            float ox = self.x - enemy.x;
-            float oy = self.y - enemy.y;
-            float distance = (float) Math.hypot(ox, oy);
-
-            if (maxRange > 0f && distance > maxRange) continue;
-
-            if (distance < closestDistance) {
-                closestDistance = distance;
-                closest = enemy;
-            }
+        float mag = (float) Math.hypot(mx, my);
+        if (mag > maxStepPx) {
+            mx *= maxStepPx / mag;
+            my *= maxStepPx / mag;
         }
-        return closest;
-    }
 
-    public boolean isValid(Transformable enemy) { return enemy != null; }
+        dx = mx;
+        dy = my;
+    }
 }
