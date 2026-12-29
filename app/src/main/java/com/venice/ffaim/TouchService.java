@@ -9,7 +9,6 @@ import android.view.accessibility.AccessibilityEvent;
 
 public class TouchService extends AccessibilityService {
 
-    // público a propósito: lo usan CaptureService y MainActivity
     public static volatile TouchService I;
     private static volatile long lastAt = 0L;
 
@@ -59,7 +58,8 @@ public class TouchService extends AccessibilityService {
     }
 
     public boolean send(GestureDescription.Builder b) {
-        return b == null ? false : send(b.build());
+        if (b == null) return false;
+        return send(b.build());
     }
 
     public boolean tap(float x, float y) {
@@ -70,4 +70,15 @@ public class TouchService extends AccessibilityService {
 
     public boolean swipe(float x1, float y1, float x2, float y2, int dur) {
         GestureDescription.Builder b = new GestureDescription.Builder();
-        b.addStroke(new GestureDescription
+        b.addStroke(new GestureDescription.StrokeDescription(
+                line(x1, y1, x2, y2), 0, Math.max(20, dur)));
+        return send(b);
+    }
+
+    public boolean longPress(float x, float y, int dur) {
+        GestureDescription.Builder b = new GestureDescription.Builder();
+        b.addStroke(new GestureDescription.StrokeDescription(
+                line(x, y, x, y), 0, Math.max(120, dur)));
+        return send(b);
+    }
+}
