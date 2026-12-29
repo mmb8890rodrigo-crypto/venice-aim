@@ -2,13 +2,15 @@ package com.venice.ffaim;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.content.Intent;
 import android.graphics.Path;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 
 public class TouchService extends AccessibilityService {
 
-    private static volatile TouchService I;
+    // público a propósito: lo usan CaptureService y MainActivity
+    public static volatile TouchService I;
     private static volatile long lastAt = 0L;
 
     public static boolean ready() { return I != null; }
@@ -26,7 +28,7 @@ public class TouchService extends AccessibilityService {
     @Override public void onInterrupt() {}
 
     @Override
-    public boolean onUnbind(android.content.Intent intent) {
+    public boolean onUnbind(Intent intent) {
         I = null;
         return super.onUnbind(intent);
     }
@@ -68,15 +70,4 @@ public class TouchService extends AccessibilityService {
 
     public boolean swipe(float x1, float y1, float x2, float y2, int dur) {
         GestureDescription.Builder b = new GestureDescription.Builder();
-        b.addStroke(new GestureDescription.StrokeDescription(
-                line(x1, y1, x2, y2), 0, Math.max(20, dur)));
-        return send(b);
-    }
-
-    public boolean longPress(float x, float y, int dur) {
-        GestureDescription.Builder b = new GestureDescription.Builder();
-        b.addStroke(new GestureDescription.StrokeDescription(
-                line(x, y, x, y), 0, Math.max(120, dur)));
-        return send(b);
-    }
-}
+        b.addStroke(new GestureDescription
