@@ -61,6 +61,9 @@ public class CaptureService extends Service {
     private double tx = 0, ty = 0;
     private float base = -1;
 
+    // AutoAim
+    private final AutoAim autoAim = new AutoAim();
+
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override
@@ -90,6 +93,9 @@ public class CaptureService extends Service {
         sh = dm.heightPixels;
         cw = sw / 2;
         ch = sh / 2;
+
+        autoAim.attach(new AutoAim.Transformable(sw / 2f, sh / 2f));
+        autoAim.start();
 
         MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         proj = m.getMediaProjection(code, data);
@@ -179,6 +185,7 @@ public class CaptureService extends Service {
             AIM = !AIM;
             base = -1;
             lockUntil = 0;
+            autoAim.reset();
             tog.setText(AIM ? "AIM: ON" : "AIM: OFF");
             tog.setBackgroundColor(AIM ? 0xFFFF2D3A : 0xFF1C1C22);
         });
@@ -503,14 +510,21 @@ public class CaptureService extends Service {
                             dyNeed = (float) ((headY - ch / 2.0) * 2);
                             foundTarget = true;
 
+                            // AutoAim: objetivo en coordenadas de pantalla completa,
+                            // giro limitado por rotationSpeed
+                            autoAim.clearEnemies();
+                            autoAim.addEnemy(new AutoAim.Transformable(
+                                    (float) (cxp * 2), (float) (headY * 2)));
+                            autoAim.update();
+
                             double gain = POW / 100.0;
                             if (HEAD100) {
                                 if (Math.abs(dyNeed) <= 12) gain *= 0.65;
                             } else if (Math.hypot(dxNeed, dyNeed) < 60) {
                                 gain *= 0.7;
                             }
-                            double sx = dxNeed * gain;
-                            double sy = dyNeed * gain;
+                            double sx = autoAim.dx * gain;
+                            double sy = autoAim.dy * gain;
                             if (HEAD100 && Math.abs(dyNeed) > 12) sx = 0;
                             double mag = Math.hypot(sx, sy);
                             double lim = HEAD100 ? 40 : 46;
@@ -572,6 +586,7 @@ public class CaptureService extends Service {
         FORCE = true;
         HEAD100 = true;
         lockUntil = 0;
+        autoAim.reset();
         try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
         try { if (vd != null) vd.release(); } catch (Exception ignored) {}
         try { if (reader != null) reader.close(); } catch (Exception ignored) {}
