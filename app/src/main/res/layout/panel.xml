@@ -107,7 +107,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="FOV 45"
+                    android:text="FOV 45%"
                     android:textColor="#9a9aa6"
                     android:textSize="10sp" />
 
@@ -123,7 +123,7 @@
                 android:id="@+id/sFov"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:max="85" 
+                android:max="85" />
 
             <TextView
                 android:id="@+id/lPow"
@@ -157,7 +157,7 @@
                 android:id="@+id/lVel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="GIRO 360°/s"
+                android:text="GIRO 360/s"
                 android:textColor="#9a9aa6"
                 android:textSize="10sp" />
 
