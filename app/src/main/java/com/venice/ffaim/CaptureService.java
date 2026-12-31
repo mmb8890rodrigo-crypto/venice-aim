@@ -154,15 +154,7 @@ public class CaptureService extends Service {
         ch = sh / 2;
         gw = cw / 12 + 2;
 
-        int maxFw = cw * 70 / 100;
-        maxPix = (maxFw / 2 + 2) * (maxFw / 2 + 2);
-        buf = new byte[cw * ch * 4 + 4096];
-        cells = new int[(cw / 12 + 2) * (ch / 12 + 2)];
-        sumX = new int[cells.length];
-        sumY = new int[cells.length];
-        xs = new int[maxPix];
-        ys = new int[maxPix];
-        keys = new int[maxPix];
+        alloc();
 
         autoAim.attach(new AutoAim.Transformable(sw / 2f, sh / 2f));
         autoAim.rotationSpeed = VEL;
@@ -187,6 +179,18 @@ public class CaptureService extends Service {
         return START_NOT_STICKY;
     }
 
+    // buffers dimensionados para FOV máximo (100% del ancho capturado)
+    private void alloc() {
+        maxPix = (cw / 2 + 2) * (cw / 2 + 2);
+        buf = new byte[cw * ch * 4 + 4096];
+        cells = new int[(cw / 12 + 2) * (ch / 12 + 2)];
+        sumX = new int[cells.length];
+        sumY = new int[cells.length];
+        xs = new int[maxPix];
+        ys = new int[maxPix];
+        keys = new int[maxPix];
+    }
+
     private void resize(int w, int h) {
         int nw = Math.max(2, w / 2);
         int nh = Math.max(2, h / 2);
@@ -198,16 +202,7 @@ public class CaptureService extends Service {
         ch = nh;
         gw = cw / 12 + 2;
 
-        int maxFw = cw * 70 / 100;
-        maxPix = (maxFw / 2 + 2) * (maxFw / 2 + 2);
-        buf = new byte[cw * ch * 4 + 4096];
-        cells = new int[(cw / 12 + 2) * (ch / 12 + 2)];
-        sumX = new int[cells.length];
-        sumY = new int[cells.length];
-        xs = new int[maxPix];
-        ys = new int[maxPix];
-        keys = new int[maxPix];
-
+        alloc();
         autoAim.attach(new AutoAim.Transformable(sw / 2f, sh / 2f));
 
         try {
@@ -289,11 +284,20 @@ public class CaptureService extends Service {
             }
         });
 
-        slider(R.id.sFov, R.id.lFov, FOV - 15, 55, 15, 0);
+        slider(R.id.sFov, R.id.lFov, FOV - 15, 85, 15, 0);
         slider(R.id.sPow, R.id.lPow, POW - 30, 270, 30, 1);
         slider(R.id.sOff, R.id.lOff, OFFY, 80, 0, 2);
         slider(R.id.sVel, R.id.lVel, VEL - 60, 900, 60, 3);
         slider(R.id.sThr, R.id.lThr, THR - 3, 40, 3, 4);
+
+        // FOV máximo de un toque
+        panel.findViewById(R.id.bFov).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                SeekBar sf = panel.findViewById(R.id.sFov);
+                if (FOV >= 100) sf.setProgress(45 - 15);
+                else sf.setProgress(85);
+            }
+        });
 
         final CheckBox cTrig = panel.findViewById(R.id.cTrig);
         cTrig.setChecked(TRIG);
@@ -377,7 +381,7 @@ public class CaptureService extends Service {
 
     private String sliderText(int which, int v) {
         switch (which) {
-            case 0: return "FOV " + v;
+            case 0: return "FOV " + v + "%";
             case 1: return "POTENCIA " + String.format("%.2f", v / 100f);
             case 2: return "CABEZA " + v;
             case 3: return "GIRO " + v + "/s";
@@ -464,6 +468,8 @@ public class CaptureService extends Service {
         RUN = prefs.getBoolean("run", RUN);
         HEAD100 = prefs.getBoolean("head", HEAD100);
         FOV = prefs.getInt("fov", FOV);
+        if (FOV < 15) FOV = 15;
+        if (FOV > 100) FOV = 100;
         POW = prefs.getInt("pow", POW);
         OFFY = prefs.getInt("off", OFFY);
         THR = prefs.getInt("thr", THR);
@@ -584,7 +590,11 @@ public class CaptureService extends Service {
                 else base = base * 0.9f + lum * 0.1f;
             }
 
-            int fw = Math.min(cw * FOV / 100, cw * 70 / 100);
+            // FOV hasta el 100% del ancho capturado
+            int fw = cw * FOV / 100;
+            if (fw > cw) fw = cw;
+            if (fw < 40) fw = 40;
+            if (fw > ch) fw = ch;
             int x0 = cw / 2 - fw / 2;
             int y0 = ch / 2 - fw / 2;
 
